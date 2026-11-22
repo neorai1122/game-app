@@ -969,7 +969,11 @@ async function analyzeAudio(blob, fallbackDur) {
     const merged = [];
     for (const r of ranges) { const l = merged[merged.length - 1]; if (l && r[0] - l[1] < 0.12) l[1] = r[1]; else merged.push(r.slice()); }
     ranges = merged.filter((r) => r[1] - r[0] >= 0.08);
-    return { dur: buf.duration, ranges };
+    // עוצמת הדיבור הממוצעת (רק בקטעים שמדברים בהם), כדי לנרמל את הקול בייצוא
+    let pw = 0, pn = 0;
+    for (const [a, b] of ranges) for (let i = Math.floor(a / 0.02); i < Math.min(db.length, Math.ceil(b / 0.02)); i++) { pw += Math.pow(10, db[i] / 10); pn++; }
+    const speechDb = pn ? 10 * Math.log10(pw / pn) : null;
+    return { dur: buf.duration, ranges, speechDb };
   } catch (e) {
     console.warn('decode', e);
     return { dur: fallbackDur, ranges: [] };
@@ -1383,7 +1387,14 @@ function makePlayer(ui) {
     audio(ac) {
       this.init(); if (this.src) return;
       this.src = ac.createMediaElementSource(this.v);
-      this.dest = ac.createMediaStreamDestination(); this.src.connect(this.dest);
+      // שרשרת מאסטרינג: הגברה לפי עוצמת הדיבור שנמדדה, קומפרסור לקול אחיד, ולימיטר שמונע עיוות
+      this.gain = ac.createGain();
+      const comp = ac.createDynamicsCompressor();
+      comp.threshold.value = -22; comp.knee.value = 8; comp.ratio.value = 3.5; comp.attack.value = 0.006; comp.release.value = 0.18;
+      const lim = ac.createDynamicsCompressor();
+      lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.06;
+      this.dest = ac.createMediaStreamDestination();
+      this.src.connect(this.gain); this.gain.connect(comp); comp.connect(lim); lim.connect(this.dest);
     },
     async load(url) {
       this.init();
@@ -1490,7 +1501,7 @@ const Review = {
     await Promise.all([document.fonts.ready, ...Object.values(STYLES).map((s) => document.fonts.load(s.font(40), 'אבג'))].map((p) => Promise.resolve(p).catch(() => {})));
     for (const c of R.clips) {
       const a = await analyzeAudio(c.blob, c.dur);
-      c.ranges = a.ranges; if (isFinite(a.dur) && a.dur > 0) c.dur = a.dur;
+      c.ranges = a.ranges; c.speechDb = a.speechDb; if (isFinite(a.dur) && a.dur > 0) c.dur = a.dur;
     }
     if (R.from === 'shoot' && R.script) assignWords();
     R.clips.forEach((c, ci) => timeClipWords(R.words.filter((w) => w.clip === ci), c.trusted ? c.stamps : null, c.ranges, c.dur));
@@ -1681,6 +1692,10 @@ const Exporter = {
     const W = settings.quality === 720 ? 720 : 1080, H = W === 720 ? 1280 : 1920;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const prev = $('#rv-canvas'); const pctx = prev.getContext('2d');
+    // נרמול עוצמה: מביאים את הדיבור לכ-18- dBFS (בערך 14- LUFS אחרי הקומפרסור), עד הגברה של פי 16
+    const lv = R.clips.map((c) => c.speechDb).filter((x) => x != null && isFinite(x));
+    const speech = lv.length ? lv.reduce((a, b) => a + b, 0) / lv.length : -24;
+    pl.gain.gain.value = clamp(Math.pow(10, (-18 - speech) / 20), 1, 16);
     const stream = cv.captureStream(30);
     pl.dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
     const mime = pickMime('export');
