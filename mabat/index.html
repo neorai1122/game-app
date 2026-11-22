@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500&family=Heebo:wght@800;900&family=Karantina:wght@700&family=Rubik:wght@500;600&display=swap">
-<link rel="stylesheet" href="app.css?v=10">
+<link rel="stylesheet" href="app.css?v=11">
 </head>
 <body>
 
@@ -129,6 +129,16 @@
   </div>
 
   <div class="dock">
+    <div class="wpm-row" id="wpm-row" hidden>
+      <button id="wpm-minus" aria-label="לאט יותר">−</button>
+      <span id="wpm-val">150 מילים לדקה</span>
+      <button id="wpm-plus" aria-label="מהר יותר">+</button>
+    </div>
+    <div class="scroll-modes" id="scroll-modes" role="radiogroup" aria-label="איך הטקסט זז">
+      <button role="radio" data-v="voice">קול</button>
+      <button role="radio" data-v="auto">אוטומטי</button>
+      <button role="radio" data-v="manual">ידני</button>
+    </div>
     <div class="modes" id="modes" role="tablist">
       <button role="tab" data-m="rehearse">חזרה</button>
       <button role="tab" data-m="record" class="on">צילום</button>
@@ -268,6 +278,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

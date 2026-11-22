@@ -802,6 +802,9 @@ const Shoot = {
   },
   applyRail() {
     $$('#pop-mode button').forEach((b) => b.classList.toggle('on', b.dataset.v === settings.mode));
+    $$('#scroll-modes button').forEach((b) => { const on = b.dataset.v === settings.mode; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+    $('#wpm-row').hidden = settings.mode !== 'auto';
+    $('#wpm-val').textContent = settings.wpm + ' מילים לדקה';
     $$('#pop-size button').forEach((b) => b.classList.toggle('on', +b.dataset.v === settings.fontSize));
     $$('#pop-eye button').forEach((b) => b.classList.toggle('on', +b.dataset.v === (settings.eye ? 1 : 0)));
     $('#sh-timer-l').textContent = settings.timer ? settings.timer + ' שנ׳' : 'כבוי';
@@ -856,6 +859,14 @@ const More = {
 $('#sh-more').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); More.set($('#pop').hidden); haptic(); });
 $('#pop-scrim').addEventListener('click', () => More.set(false));
 $('#pop-done').addEventListener('click', () => More.set(false));
+$('#scroll-modes').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b || settings.mode === b.dataset.v) return;
+  settings.mode = b.dataset.v; Shoot.f.autoAcc = 0; Shoot.applyRail(); haptic(); toast(MODE_T[settings.mode]);
+});
+// קצב במצב אוטומטי: אפשר לשנות גם באמצע ההקלטה
+const setWpm = (d) => { settings.wpm = clamp(settings.wpm + d, 80, 220); Shoot.applyRail(); haptic(4); };
+$('#wpm-minus').addEventListener('click', () => setWpm(-10));
+$('#wpm-plus').addEventListener('click', () => setWpm(10));
 $('#pop-mode').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; settings.mode = b.dataset.v; Shoot.applyRail(); toast(MODE_T[settings.mode]); haptic(); });
 $('#pop-size').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; settings.fontSize = +b.dataset.v; Shoot.applyRail(); Shoot.layout(); haptic(); });
 $('#pop-eye').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; settings.eye = b.dataset.v === '1'; Shoot.applyRail(); if (settings.eye) Eye.load(); haptic(); });
