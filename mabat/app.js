@@ -406,7 +406,7 @@ const Shoot = {
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: this.facing, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } },
-        audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true },
+        audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true, channelCount: { ideal: 1 } }, // מיקרופון מונו: הקול יוצא משני הרמקולים
       });
       const v = $('#cam'); v.srcObject = this.stream; v.classList.toggle('mirror', this.facing === 'user');
       const refit = () => { v.style.objectFit = 'fill'; requestAnimationFrame(() => requestAnimationFrame(() => { v.style.objectFit = ''; })); };
@@ -1389,6 +1389,8 @@ function makePlayer(ui) {
       this.src = ac.createMediaElementSource(this.v);
       // שרשרת מאסטרינג: הגברה לפי עוצמת הדיבור שנמדדה, קומפרסור לקול אחיד, ולימיטר שמונע עיוות
       this.gain = ac.createGain();
+      // באייפון הקול מוקלט לפעמים רק בערוץ השמאלי: מערבבים למונו, והיציאה משכפלת אותו לשני הערוצים
+      this.gain.channelCount = 1; this.gain.channelCountMode = 'explicit'; this.gain.channelInterpretation = 'speakers';
       const comp = ac.createDynamicsCompressor();
       comp.threshold.value = -22; comp.knee.value = 8; comp.ratio.value = 3.5; comp.attack.value = 0.006; comp.release.value = 0.18;
       const lim = ac.createDynamicsCompressor();
